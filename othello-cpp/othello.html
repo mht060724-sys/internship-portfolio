@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>黑白棋对弈 · 网页版</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(circle at 50% 20%, #1b2a33 0%, #0d1115 70%);
+    color: #d7e2e8;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 16px;
+  }
+  .wrap { text-align: center; }
+
+  h1 {
+    font-size: 26px; letter-spacing: 8px; font-weight: 600;
+    color: #e8f0f2; margin-bottom: 4px;
+  }
+  .subtitle { color: #7a8a94; font-size: 12px; margin-bottom: 14px; }
+
+  /* 顶部记分栏 */
+  .scorebar {
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    margin: 0 auto 14px; padding: 10px 22px;
+    background: #141b21; border: 1px solid #26333c; border-radius: 14px;
+    width: fit-content;
+    box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  }
+  .side { display: flex; align-items: center; gap: 10px; }
+  .score-disc {
+    width: 26px; height: 26px; border-radius: 50%;
+    box-shadow: inset 0 -3px 5px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.5);
+  }
+  .score-disc.black { background: radial-gradient(circle at 35% 30%, #5a5a5a, #111 65%); }
+  .score-disc.white { background: radial-gradient(circle at 35% 30%, #fff, #cfd4d8 70%); }
+  .score-num { font-size: 24px; font-weight: 700; min-width: 34px; }
+  .score-label { font-size: 11px; color: #7a8a94; }
+  .turnbox {
+    font-size: 13px; padding: 6px 14px; border-radius: 999px;
+    background: #1c2f3a; border: 1px solid #2e4a5a; color: #9fd3ea;
+    min-width: 120px;
+  }
+  .turnbox.me { color: #ffd98a; border-color: #6a5320; background: #33290f; }
+  .turnbox.over { color: #9fe6a0; border-color: #2f6a35; background: #10291a; }
+
+  /* 棋盘 */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, var(--cell));
+    grid-template-rows: repeat(8, var(--cell));
+    --cell: min(11vw, 66px);
+    gap: 4px; padding: 10px;
+    background: linear-gradient(145deg, #17402a, #113322);
+    border: 3px solid #0a1f14; border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.06);
+    margin: 0 auto;
+    position: relative;
+  }
+  .cell {
+    position: relative; border-radius: 5px;
+    background: linear-gradient(145deg, #2c6a45, #25583a);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.10), inset 0 -1px 3px rgba(0,0,0,.25);
+    perspective: 300px;
+  }
+  .cell.hint { cursor: pointer; }
+  .cell.hint::after {
+    content: ""; position: absolute; inset: 0; margin: auto;
+    width: 34%; height: 34%; border-radius: 50%;
+    background: rgba(255,255,255,.28);
+    animation: pulse 1.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .cell.hint:hover { background: linear-gradient(145deg, #37925c, #2e7449); }
+  .cell.last::before {
+    content: ""; position: absolute; inset: 3px;
+    border: 2px solid rgba(255,215,110,.65); border-radius: 6px;
+    pointer-events: none;
+  }
+  @keyframes pulse { 0%,100% { transform: scale(.85); opacity:.55; } 50% { transform: scale(1.1); opacity:.95; } }
+
+  /* 棋子 */
+  .disc {
+    position: absolute; inset: 9%;
+    border-radius: 50%;
+    transform-style: preserve-3d;
+    box-shadow: inset 0 -4px 6px rgba(0,0,0,.45), 0 3px 6px rgba(0,0,0,.45);
+  }
+  .disc.black { background: radial-gradient(circle at 35% 30%, #606060, #0c0c0c 70%); }
+  .disc.white { background: radial-gradient(circle at 35% 30%, #ffffff, #c8ced3 75%); }
+  .disc.pop { animation: pop .28s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop { 0% { transform: scale(.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes flip {
+    0%   { transform: rotateY(0deg)   scale(1); }
+    50%  { transform: rotateY(90deg)  scale(1.12); }
+    100% { transform: rotateY(0deg)  scale(1); }
+  }
+
+  /* 控制区 */
+  .controls { margin-top: 14px; display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
+  button {
+    font: inherit; color: #dfe9ee; padding: 8px 18px; border-radius: 10px;
+    background: #1d2b34; border: 1px solid #33505e; cursor: pointer;
+    transition: background .15s, transform .1s;
+  }
+  button:hover { background: #29404d; }
+  button:active { transform: scale(.96); }
+  select {
+    font: inherit; color: #dfe9ee; padding: 8px 10px; border-radius: 10px;
+    background: #1d2b34; border: 1px solid #33505e; cursor: pointer;
+  }
+  select option { background: #1d2b34; }
+  .hint-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #93a5af; cursor: pointer; }
+
+  .legend { margin-top: 12px; font-size: 12px; color: #6e7f89; }
+
+  /* 弹幕提示 */
+  #toast {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    background: #14303f; color: #9fd3ea; padding: 9px 22px; border-radius: 999px;
+    border: 1px solid #2b5d75; font-size: 14px;
+    opacity: 0; pointer-events: none; transition: opacity .3s, top .3s;
+    z-index: 50;
+  }
+  #toast.show { opacity: 1; top: 26px; }
+
+  /* 终局遮罩 */
+  #overlay {
+    position: fixed; inset: 0; background: rgba(5,10,13,.72);
+    backdrop-filter: blur(3px);
+    display: none; align-items: center; justify-content: center; z-index: 99;
+  }
+  #overlay.show { display: flex; }
+  .result-card {
+    background: #141c22; border: 1px solid #2c3d48; border-radius: 18px;
+    padding: 34px 48px; text-align: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,.6);
+    animation: cardIn .35s cubic-bezier(.2,1.2,.4,1);
+  }
+  @keyframes cardIn { from { transform: scale(.7); opacity: 0; } }
+  .result-title { font-size: 30px; font-weight: 700; margin-bottom: 8px; }
+  .result-title.win  { color: #ffd98a; }
+  .result-title.lose { color: #9fb4c0; }
+  .result-title.draw { color: #b8c6ce; }
+  .result-score { color: #8ea0aa; margin-bottom: 22px; font-size: 15px; }
+  .result-card button { font-size: 15px; padding: 10px 30px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>黑 白 棋</h1>
+  <div class="subtitle">REVERSI · 人机对弈网页版（规则与 C++ 课程版一致）</div>
+
+  <div class="scorebar">
+    <div class="side">
+      <div class="score-disc black"></div>
+      <div><div class="score-num" id="scoreBlack">2</div><div class="score-label">你 · 黑</div></div>
+    </div>
+    <div class="turnbox" id="turnbox">轮到你落子</div>
+    <div class="side">
+      <div><div class="score-num" id="scoreWhite">2</div><div class="score-label">电脑 · 白</div></div>
+      <div class="score-disc white"></div>
+    </div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="controls">
+    <select id="difficulty" title="AI 难度">
+      <option value="easy">简单 · 随机</option>
+      <option value="normal" selected>普通 · 贪心</option>
+      <option value="hard">困难 · 极小极大搜索</option>
+    </select>
+    <button id="undoBtn">悔棋</button>
+    <button id="restartBtn">重新开始</button>
+    <label class="hint-toggle"><input type="checkbox" id="hintChk" checked> 显示落子提示</label>
+  </div>
+  <div class="legend">点击带光圈的格子落子 · 光圈=合法落子点 · 金色边框=对方刚落的位置</div>
+</div>
+
+<div id="toast"></div>
+
+<div id="overlay">
+  <div class="result-card">
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-score" id="resultScore"></div>
+    <button onclick="newGame()">再来一局</button>
+  </div>
+</div>
+
+<script>
+/* ================= 常量与状态 ================= */
+const BLACK = 1, WHITE = 2;
+const DIRS = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+
+// 位置权重表（与 C++ 版 ComputerPlayer::WEIGHT 一致）
+const WT = [
+  100,-20, 10,  5,  5, 10,-20,100,
+  -20,-50, -2, -2, -2, -2,-50,-20,
+   10, -2, -1, -1, -1, -1, -2, 10,
+    5, -2, -1, -1, -1, -1, -2,  5,
+    5, -2, -1, -1, -1, -1, -2,  5,
+   10, -2, -1, -1, -1, -1, -2, 10,
+  -20,-50, -2, -2, -2, -2,-50,-20,
+  100,-20, 10,  5,  5, 10,-20,100
+];
+
+let board, turn, busy, gameOver, history, showHints, lastMove;
+
+const boardEl  = document.getElementById('board');
+const toastEl  = document.getElementById('toast');
+
+/* ================= 规则逻辑（与 C++ Board 类一致） ================= */
+const idx = (r,c) => r*8+c;
+const inB = (r,c) => r>=0 && r<8 && c>=0 && c<8;
+const opp = p => 3-p;
+
+// 计算 (r,c) 落 p 子会翻转哪些格子；空数组 = 不合法
+function flipsFor(b, r, c, p) {
+  if (b[idx(r,c)] !== 0) return [];
+  const res = [];
+  for (const [dr,dc] of DIRS) {
+    const line = [];
+    let rr = r+dr, cc = c+dc;
+    while (inB(rr,cc) && b[idx(rr,cc)] === opp(p)) { line.push(idx(rr,cc)); rr+=dr; cc+=dc; }
+    if (line.length > 0 && inB(rr,cc) && b[idx(rr,cc)] === p) res.push(...line);
+  }
+  return res;
+}
+
+function legalMoves(b, p) {
+  const ms = [];
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++)
+    if (b[idx(r,c)] === 0 && flipsFor(b,r,c,p).length) ms.push({r,c});
+  return ms;
+}
+
+// 落子并翻转（原地修改）
+function apply(b, r, c, p) {
+  const fl = flipsFor(b,r,c,p);
+  if (!fl.length) return [];
+  b[idx(r,c)] = p;
+  for (const i of fl) b[i] = p;
+  return fl;
+}
+
+function count(b, p) { let n=0; for (const x of b) if (x===p) n++; return n; }
+
+/* ================= AI ================= */
+function aiPick(b, p, level) {
+  const ms = legalMoves(b, p);
+  if (!ms.length) return null;
+
+  if (level === 'easy') {
+    return ms[Math.floor(Math.random()*ms.length)];
+  }
+  if (level === 'normal') {
+    let best = ms[0], bs = -1e9;
+    for (const m of ms) {
+      const s = WT[idx(m.r,m.c)] + 2*flipsFor(b,m.r,m.c,p).length;
+      if (s > bs) { bs = s; best = m; }
+    }
+    return best;
+  }
+  // hard: 极小极大 + Alpha-Beta 剪枝，深度 4
+  const evalFor = (b2, q) => {
+    let s = 0;
+    for (let i=0;i<64;i++) { if (b2[i]===q) s+=WT[i]; else if (b2[i]) s-=WT[i]; }
+    s += 8*(legalMoves(b2,q).length - legalMoves(b2,opp(q)).length);
+    return s;
+  };
+  const search = (b2, q, depth, alpha, beta) => {
+    if (depth === 0) return evalFor(b2, q);
+    const mv = legalMoves(b2, q);
+    if (!mv.length) {
+      if (!legalMoves(b2, opp(q)).length) return (count(b2,q)-count(b2,opp(q)))*10000;
+      return -search(b2, opp(q), depth-1, -beta, -alpha);
+    }
+    let best = -Infinity;
+    for (const m of mv) {
+      const nb = b2.slice(); apply(nb, m.r, m.c, q);
+      const v = -search(nb, opp(q), depth-1, -beta, -alpha);
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) break;
+    }
+    return best;
+  };
+  let best = ms[0], bs = -Infinity;
+  for (const m of ms) {
+    const nb = b.slice(); apply(nb, m.r, m.c, p);
+    const v = -search(nb, opp(p), 3, -Infinity, Infinity);
+    if (v > bs) { bs = v; best = m; }
+  }
+  return best;
+}
+
+/* ================= 渲染 ================= */
+const cells = [];
+for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+  const d = document.createElement('div');
+  d.className = 'cell';
+  d.addEventListener('click', () => onCellClick(r,c));
+  boardEl.appendChild(d);
+  cells.push(d);
+}
+
+function discEl(color) {
+  const e = document.createElement('div');
+  e.className = 'disc ' + (color===BLACK?'black':'white');
+  return e;
+}
+
+// 全量重绘（开局/悔棋/重开时使用，无动画）
+function renderAll() {
+  for (let i=0;i<64;i++) {
+    const cell = cells[i];
+    const old = cell.querySelector('.disc');
+    if (old) old.remove();
+    if (board[i]) cell.appendChild(discEl(board[i]));
+    cell.classList.remove('last');
+  }
+  if (lastMove) cells[idx(lastMove.r,lastMove.c)].classList.add('last');
+  refreshHints();
+  updateScore();
+}
+
+function refreshHints() {
+  const my = !gameOver && !busy && turn===BLACK;
+  const ms = my ? legalMoves(board, BLACK) : [];
+  for (const cell of cells) cell.classList.remove('hint');
+  for (const m of ms) if (showHints) cells[idx(m.r,m.c)].classList.add('hint');
+}
+
+function updateScore() {
+  document.getElementById('scoreBlack').textContent = count(board, BLACK);
+  document.getElementById('scoreWhite').textContent = count(board, WHITE);
+}
+
+function setTurnBox(text, cls) {
+  const t = document.getElementById('turnbox');
+  t.textContent = text;
+  t.className = 'turnbox' + (cls ? ' '+cls : '');
+}
+
+function showToast(text, ms=1600) {
+  toastEl.textContent = text;
+  toastEl.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => toastEl.classList.remove('show'), ms);
+}
+
+/* ================= 对局流程 ================= */
+function onCellClick(r,c) {
+  if (busy || gameOver || turn !== BLACK) return;
+  if (board[idx(r,c)] !== 0 || !flipsFor(board,r,c,BLACK).length) return;
+  doMove(r, c, BLACK);
+}
+
+// 落子 + 动画；动画结束后进入 advance()
+function doMove(r, c, p) {
+  history.push({ board: board.slice(), turn: p, lastMove });
+  const flipped = apply(board, r, c, p);   // 数据立即更新
+  lastMove = { r, c };
+  busy = true;
+  refreshHints();
+
+  // 放置新子（弹入动画）
+  const cell = cells[idx(r,c)];
+  const d = discEl(p); d.classList.add('pop');
+  cell.appendChild(d);
+  cell.classList.add('last');
+  for (const other of cells) if (other!==cell) other.classList.remove('last');
+
+  // 翻转动画：按距离依次波浪翻转
+  flipped.forEach((fi, k) => {
+    const disc = cells[fi].querySelector('.disc');
+    if (!disc) return;
+    const delay = 160 + k*70;
+    disc.style.animation = `flip .38s ease ${delay}ms 1`;
+    setTimeout(() => {
+      disc.classList.toggle('black', p===BLACK);
+      disc.classList.toggle('white', p===WHITE);
+    }, delay + 190);
+  });
+
+  const total = 220 + flipped.length*70 + 380;
+  setTimeout(advance, total);
+}
+
+function advance() {
+  busy = false;
+  updateScore();
+  turn = opp(turn);
+
+  // 终局判定
+  const mine = legalMoves(board, turn);
+  if (!mine.length) {
+    if (!legalMoves(board, opp(turn)).length) { endGame(); return; }
+    showToast(turn===BLACK ? '你没有合法落子，跳过本回合' : '计算机无合法落子，跳过本回合');
+    turn = opp(turn);
+  }
+
+  refreshHints();
+  if (turn === BLACK) {
+    setTurnBox('轮到你落子', 'me');
+  } else {
+    setTurnBox('计算机思考中…');
+    setTimeout(aiTurn, 420);
+  }
+}
+
+function aiTurn() {
+  if (gameOver) return;
+  const level = document.getElementById('difficulty').value;
+  const m = aiPick(board, WHITE, level);
+  if (!m) { advance(); return; }
+  doMove(m.r, m.c, WHITE);
+}
+
+function endGame() {
+  gameOver = true;
+  refreshHints();
+  const b = count(board, BLACK), w = count(board, WHITE);
+  const title = document.getElementById('resultTitle');
+  const score = document.getElementById('resultScore');
+  if (b > w)      { title.textContent = '你赢了！';  title.className='result-title win'; }
+  else if (w > b) { title.textContent = '计算机获胜'; title.className='result-title lose'; }
+  else            { title.textContent = '平局';       title.className='result-title draw'; }
+  score.textContent = `最终比分  黑 ${b} : ${w} 白`;
+  setTurnBox('对局结束', 'over');
+  setTimeout(() => document.getElementById('overlay').classList.add('show'), 700);
+}
+
+/* ================= 控制 ================= */
+document.getElementById('restartBtn').addEventListener('click', newGame);
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('hintChk').addEventListener('change', e => {
+  showHints = e.target.checked; refreshHints();
+});
+
+function newGame() {
+  board = new Array(64).fill(0);
+  board[idx(3,3)] = WHITE; board[idx(4,4)] = WHITE;
+  board[idx(3,4)] = BLACK; board[idx(4,3)] = BLACK;
+  turn = BLACK; busy = false; gameOver = false;
+  history = []; lastMove = null;
+  document.getElementById('overlay').classList.remove('show');
+  renderAll();
+  setTurnBox('轮到你落子', 'me');
+}
+
+function undo() {
+  if (busy || !history.length) return;
+  let snap = history.pop();
+  // 撤回到"轮到你落子"的那一步：连 AI 的那步一起撤销
+  if (snap.turn === WHITE && history.length) snap = history.pop();
+  board = snap.board.slice();
+  turn = BLACK; gameOver = false;
+  lastMove = snap.lastMove;
+  document.getElementById('overlay').classList.remove('show');
+  renderAll();
+  setTurnBox('已悔棋 · 轮到你落子', 'me');
+  showToast('已撤销上一步');
+}
+
+newGame();
+</script>
+</body>
+</html>
