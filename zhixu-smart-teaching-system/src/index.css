@@ -1,0 +1,123 @@
+:root {
+  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: #24332d;
+  background: #f2f4ef;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+  --text: #24332d;
+  --text-soft: #64716b;
+  --text-muted: #8b9690;
+  --surface: #ffffff;
+  --surface-soft: #f7f8f5;
+  --surface-warm: #fbfaf6;
+  --line: #e4e8e2;
+  --line-soft: #edf0eb;
+  --green: #287b61;
+  --green-dark: #1c5c49;
+  --green-soft: #e7f2ed;
+  --amber: #bb7839;
+  --amber-soft: #fbf0e5;
+  --coral: #b95748;
+  --coral-soft: #f9ece9;
+  --blue: #39749a;
+  --blue-soft: #eaf1f7;
+  --shadow-sm: 0 1px 2px rgba(27, 50, 41, 0.04), 0 4px 12px rgba(27, 50, 41, 0.035);
+  --shadow-md: 0 16px 40px rgba(23, 46, 37, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: #f2f4ef;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 84% 2%, rgba(188, 136, 75, 0.08), transparent 23rem),
+    #f2f4ef;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgba(40, 123, 97, 0.35);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+strong,
+b {
+  letter-spacing: 0;
+}
+
+svg {
+  flex: 0 0 auto;
+}
+
+::selection {
+  color: #16372c;
+  background: #cfe7dc;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #cbd2cc;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #aeb9b1;
+  background-clip: padding-box;
+}
